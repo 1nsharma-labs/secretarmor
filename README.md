@@ -1,89 +1,50 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/1nsharma-labs/secretarmor/main/ui/logo.png" alt="SecretArmor Logo" width="100" onerror="this.style.display='none'"/>
-</p>
+# SecretArmor
 
-<h1 align="center">🛡️ SecretArmor</h1>
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
+[![CI](https://github.com/1nsharma-labs/secretarmor/actions/workflows/ci.yml/badge.svg)](https://github.com/1nsharma-labs/secretarmor/actions/workflows/ci.yml)
+[![Fund](https://img.shields.io/badge/Sponsor-Polar.sh-7C3AED.svg)](https://polar.sh/1nsharma-labs)
 
-<p align="center">
-  <b>The Open-Source Zero-Trust Secret Sprawl & API Key Leak Prevention Firewall</b><br>
-  Catch exposed OpenAI keys, AWS secrets, Stripe live tokens, and database passwords before they reach GitHub. 1-second pre-commit hooks and CI/CD secret scanning.
-</p>
+> Zero-dependency, pre-commit & CI Secret Sprawl Firewall that catches leaked API keys, cloud credentials, and tokens locally before they ever reach `git push`.
 
-<p align="center">
-  <a href="https://github.com/1nsharma-labs/secretarmor/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <a href="https://github.com/1nsharma-labs/secretarmor/blob/main/ee/LICENSE-EE"><img src="https://img.shields.io/badge/EE_License-BSL_1.1-purple.svg" alt="EE License"></a>
-  <a href="https://github.com/sponsors/1nsharma"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-pink.svg" alt="Sponsor"></a>
-</p>
+## Architecture
 
----
-
-## ⚡ What is SecretArmor?
-
-Accidentally committing an **OpenAI API Key**, **AWS Secret Key**, or **Stripe Live Token** can cost a company tens of thousands of dollars within minutes.
-
-Commercial tools like GitGuardian charge **\$15,000 to \$30,000 per year** for enterprise secret scanning.
-
-**SecretArmor** is an ultra-fast, open-source pre-commit hook and repository scanner that detects 20+ secret types and blocks dangerous commits directly on developer laptops:
-1. **Pre-Commit Shield:** Installs in 1 second into `.git/hooks/pre-commit` and audits `git diff --staged`.
-2. **Deep Pattern Matcher:** Detects OpenAI (`sk-...`), Anthropic (`sk-ant-...`), AWS (`AKIA...`), Stripe (`sk_live_...`), GitHub PATs, and private SSH keys.
-3. **CI/CD Quality Gate:** Runs inside GitHub Actions with zero external network dependencies.
-
----
-
-## 🚀 Quick Start (30 Seconds)
-
-### 1. Install Git Pre-Commit Hook
-
-```bash
-# Automatically protect current git repo
-npx secretarmor install-hook
+```mermaid
+flowchart LR
+    G["git commit / CI Pipeline"] --> S["GitScanner (Staged Diff / Tree)"]
+    S --> P["Pattern Engine (OpenAI, AWS, Stripe, GitHub, Keys)"]
+    P -->|"0 Findings"| OK["Exit 0 (Clean Commit)"]
+    P -->|"Secret Found"| BLK["Masked Report + Exit 1 (Blocked)"]
 ```
 
-Now, every time an engineer runs `git commit`, SecretArmor scans staged diffs in `< 100ms` and blocks any leaked secrets!
+## Key Features
 
-### 2. Scan Existing Repository
+- **Zero Dependencies:** Pure Node.js ESM (`>=20`) — runs instantly in pre-commit hooks and CI without external binaries.
+- **High-Precision Detectors:** Flags OpenAI, AWS (`AKIA`), Stripe live keys, GitHub tokens, and private key headers with masked console output.
+- **Git Hook Installer:** Run `secretarmor install-hook` to wire `.git/hooks/pre-commit` in one command.
+- **Staged-Diff & Full-Repo Modes:** Supports `scan --staged` for fast commits and full directory walks for CI audits.
 
-```bash
-npx secretarmor scan
-```
-
----
-
-## 💻 CLI Commands
+## 30-Second Quickstart
 
 ```bash
-secretarmor scan           # Audit all files in the current repository
-secretarmor scan --staged  # Audit only git staged changes (Pre-commit mode)
-secretarmor install-hook   # Install automated git pre-commit hook
+git clone https://github.com/1nsharma-labs/secretarmor.git
+cd secretarmor
+
+# Scan the current repository
+npm run scan
+
+# Install automated git pre-commit hook
+npm run install-hook
 ```
 
----
+## Development
 
-## 💼 Dual Licensing & Open-Core Model
+```bash
+npm run build
+npm run lint
+npm test
+```
 
-* **Community CLI (`/core`):** 100% Free under **Apache License 2.0**.
-* **Enterprise Edition (`/ee`):** Licensed under **Business Source License (BSL 1.1)** for centralized SIEM logging, Slack instant security alerts, and automated secret revocation hooks.
+## License
 
-See [PRICING.md](PRICING.md) for full details.
-
----
-
-## 🌐 The 1nsharma-labs Open-Source Suite
-
-Explore our interconnected developer tools to slash costs and automate governance:
-* 🛡️ [**TokenArmor**](https://github.com/1nsharma-labs/tokenarmor): AI Gateway & Token FinOps Firewall.
-* 🍃 [**CloudPrune**](https://github.com/1nsharma-labs/cloudprune): AWS & GCP Cloud Waste & Zombie Resource Killer.
-* 🔒 [**CompliGuard**](https://github.com/1nsharma-labs/compliguard): Continuous SOC 2 & ISO 27001 Evidence Engine.
-* 🔑 [**SecretArmor**](https://github.com/1nsharma-labs/secretarmor): Zero-Trust Secret Sprawl & API Key Leak Firewall.
-* ☸️ [**KubePrune**](https://github.com/1nsharma-labs/kubeprune): Kubernetes Over-Provisioning & Pod Waste Killer.
-* 🏗️ [**DriftArmor**](https://github.com/1nsharma-labs/driftarmor): Terraform Drift Detector & Cloud Cost Firewall.
-
----
-
-## 🤝 Sponsoring & Community
-
-* **Direct Personal Email:** [tech@mowglai.com](mailto:tech@mowglai.com)
-* **Enterprise Inquiries & Bounties:** [polar.sh/1nsharma-labs](https://polar.sh/1nsharma-labs)
-* **Founder & Lead:** **Amit Sharma** (@1nsharma)
-* **GitHub Sponsors:** [github.com/sponsors/1nsharma](https://github.com/sponsors/1nsharma)
-* **Polar.sh:** [polar.sh/1nsharma-labs](https://polar.sh/1nsharma-labs)
+[MIT](./LICENSE) © 2026 [1nsharma-labs](https://github.com/1nsharma-labs)

@@ -1,6 +1,6 @@
 {
   "name": "secretarmor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "The Open-Source Zero-Trust Secret Sprawl & API Key Leak Prevention Firewall",
   "main": "core/src/cli.js",
   "bin": {
@@ -11,6 +11,8 @@
     "start": "node core/src/cli.js scan",
     "scan": "node core/src/cli.js scan",
     "install-hook": "node core/src/cli.js install-hook",
+    "build": "node -e \"Promise.all([import('./core/src/rules/patterns.js'), import('./core/src/scanner/git.js'), import('./ee/license/verifier.js')]).then(() => console.log('Build & ESM check OK'))\"",
+    "lint": "node -e \"import('node:fs').then(async fs => { const { execFileSync } = await import('node:child_process'); const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(d + '/' + e.name) : e.name.endsWith('.js') ? [d + '/' + e.name] : []); for (const f of ['core', 'ee', 'test'].flatMap(walk)) execFileSync(process.execPath, ['--check', f], { stdio: 'inherit' }); })\"",
     "test": "node test/test_secretarmor.js"
   },
   "keywords": [
@@ -23,12 +25,12 @@
     "devsecops"
   ],
   "author": "1nsharma-labs",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/1nsharma-labs/secretarmor.git"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   }
 }

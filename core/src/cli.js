@@ -1,8 +1,20 @@
 #!/usr/bin/env node
-
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GitScanner } from './scanner/git.js';
 
-// ANSI Terminal Colors
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PKG_VERSION = (() => {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf-8'));
+    return pkg.version || '1.1.0';
+  } catch {
+    return '1.1.0';
+  }
+})();
+
 const C = {
   reset: '\x1b[0m',
   bold: '\x1b[1m',
@@ -10,15 +22,20 @@ const C = {
   red: '\x1b[31m',
   yellow: '\x1b[33m',
   cyan: '\x1b[36m',
-  dim: '\x1b[2m'
+  dim: '\x1b[2m',
 };
 
 async function main() {
   const args = process.argv.slice(2);
   const command = args[0] || 'scan';
 
+  if (args.includes('--version') || args.includes('-v')) {
+    console.log(`secretarmor v${PKG_VERSION}`);
+    return;
+  }
+
   console.log(`
-${C.bold}${C.red}🛡️ SecretArmor v1.0.0${C.reset} ${C.dim}- Zero-Trust Secret Sprawl & API Key Leak Firewall${C.reset}
+${C.bold}${C.red}🛡️ SecretArmor v${PKG_VERSION}${C.reset} ${C.dim}- Zero-Trust Secret Sprawl & API Key Leak Firewall${C.reset}
 ${C.dim}Organization: 1nsharma-labs | https://github.com/1nsharma-labs/secretarmor${C.reset}
 `);
 
@@ -27,14 +44,13 @@ ${C.dim}Organization: 1nsharma-labs | https://github.com/1nsharma-labs/secretarm
     return;
   }
 
-  // 1. Install Hook Command
   if (command === 'install-hook') {
     try {
       const scanner = new GitScanner();
       const hookPath = scanner.installHook();
       console.log(`${C.green}✔ Pre-commit hook installed successfully!${C.reset}`);
       console.log(`Location: ${hookPath}`);
-      console.log(`Your repository is now protected from accidental API key leaks before every git commit.`);
+      console.log('Your repository is now protected from accidental API key leaks before every git commit.');
     } catch (err) {
       console.error(`${C.red}Error:${C.reset} ${err.message}`);
       process.exit(1);
@@ -42,7 +58,6 @@ ${C.dim}Organization: 1nsharma-labs | https://github.com/1nsharma-labs/secretarm
     return;
   }
 
-  // 2. Scan Command
   if (command === 'scan') {
     const isStaged = args.includes('--staged');
     console.log(`${C.cyan}🔍 Scanning ${isStaged ? 'git staged diff' : 'repository files'} for API keys & credentials...${C.reset}\n`);
@@ -65,11 +80,12 @@ ${C.dim}Organization: 1nsharma-labs | https://github.com/1nsharma-labs/secretarm
     }
 
     console.log(`\n${C.yellow}Action Required: Remove secrets before committing. Use environment variables instead.${C.reset}\n`);
-    process.exit(1); // Exit 1 to block git commit or CI pipeline
+    process.exit(1);
   }
 
-  console.log(`Unknown command: ${command}`);
+  console.error(`Unknown command: ${command}`);
   printHelp();
+  process.exit(1);
 }
 
 function printHelp() {
@@ -82,12 +98,12 @@ Commands:
   install-hook       Install automated Git pre-commit hook into .git/hooks/pre-commit
 
 Options:
-  --help             Show help documentation
-  --version          Show CLI version
+  -h, --help         Show help documentation
+  -v, --version      Show CLI version
 `);
 }
 
-main().catch(err => {
+main().catch((err) => {
   console.error('SecretArmor Error:', err);
   process.exit(1);
 });

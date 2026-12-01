@@ -1,12 +1,15 @@
 import assert from 'node:assert';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import { scanContent } from '../core/src/rules/patterns.js';
+import { GitScanner } from '../core/src/scanner/git.js';
 import { SecretArmorLicenseVerifier } from '../ee/license/verifier.js';
 
-console.log('🧪 Starting SecretArmor Automated Test Suite...\n');
+console.log('Starting SecretArmor Automated Test Suite...\n');
 
-// 1. Detection Test (Construct strings dynamically so GitHub Push Protection allows test fixtures)
-console.log('Test 1: High-Precision Secret Pattern Detection');
+// 1. Secret pattern detection (dynamically constructed fixtures)
 const dummyOpenAI = ['sk', 'abcdef1234567890abcdef1234567890abcdef12'].join('-');
 const dummyAWS = ['AKIA', 'IOSFODNN7EXAMPLE'].join('');
 const dummyStripe = ['sk', 'live', '51AbCdEfGhIjKlMnOpQrStUvWxYz1234567890'].join('_');
@@ -15,41 +18,43 @@ const leakSample = [
   `const apiKey = "${dummyOpenAI}";`,
   `const awsKey = "${dummyAWS}";`,
   `const stripeLive = "${dummyStripe}";`,
-  `const harmlessCode = "console.log('Normal application code');";`
+  `const harmlessCode = "console.log('Normal application code');";`,
 ].join('\n');
 
 const findings = scanContent(leakSample, 'sample.js');
-
-assert.strictEqual(findings.length, 3, 'Must detect exactly 3 secrets');
+assert.strictEqual(findings.length, 3);
 assert.strictEqual(findings[0].ruleId, 'SEC-OPENAI');
 assert.strictEqual(findings[1].ruleId, 'SEC-AWS-KEY');
 assert.strictEqual(findings[2].ruleId, 'SEC-STRIPE-LIVE');
-assert.ok(findings[0].masked.includes('...'), 'Must safely mask secret in output');
+assert.ok(findings[0].masked.includes('...'));
 
-console.log('  ✅ Detected OpenAI key:', findings[0].masked);
-console.log('  ✅ Detected AWS Access key:', findings[1].masked);
-console.log('  ✅ Detected Stripe Live key:', findings[2].masked);
-
-// 2. Clean Code Test
-console.log('\nTest 2: False Positive Resistance on Clean Code');
+// 2. Clean code false-positive resistance
 const cleanSample = `
 const port = process.env.PORT || 8080;
 function calculateTotal(items) { return items.length * 10; }
 export default calculateTotal;
 `;
-const cleanFindings = scanContent(cleanSample, 'clean.js');
-assert.strictEqual(cleanFindings.length, 0, 'Clean code must have 0 findings');
-console.log('  ✅ Clean code passed with 0 false positives');
+assert.strictEqual(scanContent(cleanSample, 'clean.js').length, 0);
 
-// 3. Enterprise License Verifier Test
-console.log('\nTest 3: Offline BSL 1.1 License Verifier');
+// 3. GitScanner directory scan integration
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'secretarmor-test-'));
+try {
+  fs.writeFileSync(path.join(tmpDir, 'clean.js'), cleanSample, 'utf-8');
+  fs.writeFileSync(path.join(tmpDir, 'leak.js'), leakSample, 'utf-8');
+  const scanner = new GitScanner(tmpDir);
+  const dirResult = scanner.scanDirectory();
+  assert.strictEqual(dirResult.scannedCount, 2);
+  assert.strictEqual(dirResult.findings.length, 3);
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+// 4. Enterprise License Verifier
 const verifier = new SecretArmorLicenseVerifier('test-secretarmor-secret');
 const key = verifier.generateKey('EnterpriseBank', 180, 'ENT');
 const verified = verifier.verifyKey(key);
 assert.strictEqual(verified.valid, true);
 assert.strictEqual(verified.tier, 'ENTERPRISE');
 assert.strictEqual(verified.organization, 'ENTERPRISEBANK');
-console.log('  ✅ Offline Enterprise License verified:', key);
 
-console.log('\n🎉 ALL SECRETARMOR TESTS PASSED SUCCESSFULLY!\n');
-process.exit(0);
+console.log('ALL SECRETARMOR TESTS PASSED!');
